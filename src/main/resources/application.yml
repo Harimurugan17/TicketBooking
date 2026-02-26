@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: ticket-booking
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/ticketdb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: Harimurugan@17
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    repair-on-migrate: true
+    out-of-order: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
+  cache:
+    type: simple
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: true
+    consumer:
+      group-id: ticket-booking-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "com.ticketbooking.kafka.event"
+        spring.json.value.default.type: "com.ticketbooking.kafka.event.BookingCreatedEvent"
+
+  # ── SMTP Email (Gmail App Password) ──────────────────────────
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:harimurugan.m17@gmail.com}
+    password: ${MAIL_PASSWORD:bsvf yqfy fjlp wmxg}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+        debug: false
+
+server:
+  port: 8081
+
+app:
+  jwt:
+    secret: 5D6A4F7B3E2C1A9D8F0B7E4C3A6D9F2B5E8A1D4C7F0B3E6A9D2C5F8B1E4A7D0
+    expiry-ms: 86400000
+  mail:
+    from: ${MAIL_USERNAME:harimurugan.m17@gmail.com}
+    enabled: ${MAIL_ENABLED:true}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.ticketbooking: DEBUG
+    org.springframework.kafka: INFO

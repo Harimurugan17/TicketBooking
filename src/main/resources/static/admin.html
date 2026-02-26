@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — Admin Panel</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    /* ── Layout ─────────────────────────────────────── */
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 32px;
+      padding: 40px 0 64px;
+      align-items: start;
+    }
+
+    .side-menu {
+      position: sticky;
+      top: 80px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+    }
+
+    .side-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--text-dim);
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .side-menu-item:hover,
+    .side-menu-item.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* ── Event table badges ─────────────────────────── */
+    .seats-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .seats-badge.has-seats {
+      background: rgba(39, 174, 96, 0.15);
+      color: #27ae60;
+      border: 1px solid rgba(39, 174, 96, 0.3);
+    }
+
+    .seats-badge.no-seats {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+      border: 1px solid rgba(231, 76, 60, 0.3);
+    }
+
+    .btn-gen {
+      background: linear-gradient(135deg, #6c63ff, #a855f7);
+      color: #fff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-gen:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .btn-gen:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .action-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ── Overview cards ─────────────────────────────── */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .ov-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .ov-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(108, 99, 255, 0.1);
+    }
+
+    .ov-card-icon {
+      font-size: 1.6rem;
+      margin-bottom: 4px;
+    }
+
+    .ov-card-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .ov-card-value {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+
+    .ov-card-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ov-card.accent-purple {
+      border-color: rgba(108, 99, 255, 0.4);
+    }
+
+    .ov-card.accent-green {
+      border-color: rgba(39, 174, 96, 0.4);
+    }
+
+    .ov-card.accent-gold {
+      border-color: rgba(245, 166, 35, 0.4);
+    }
+
+    .ov-card.accent-red {
+      border-color: rgba(231, 76, 60, 0.4);
+    }
+
+    .ov-card.accent-blue {
+      border-color: rgba(52, 152, 219, 0.45);
+    }
+
+    .ov-card.accent-blue .ov-card-value {
+      color: #3498db;
+    }
+
+    .ov-card.accent-teal {
+      border-color: rgba(26, 188, 156, 0.45);
+    }
+
+    .ov-card.accent-teal .ov-card-value {
+      color: #1abc9c;
+    }
+
+    /* ── Quick Action row ───────────────────────────── */
+    .quick-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    /* ── Revenue bar ────────────────────────────────── */
+    .rev-bar-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .rev-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .rev-bar-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .status-bar-label {
+      width: 90px;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .status-bar-track {
+      flex: 1;
+      background: var(--surface-2);
+      border-radius: 99px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .status-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.8s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .status-bar-count {
+      width: 36px;
+      text-align: right;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    /* ── Recent bookings table ──────────────────────── */
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-dim);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .health-badge.ok {
+      background: rgba(39, 174, 96, 0.15);
+      color: #27ae60;
+      border: 1px solid rgba(39, 174, 96, 0.3);
+    }
+
+    .health-badge.off {
+      background: rgba(231, 76, 60, 0.12);
+      color: #e74c3c;
+      border: 1px solid rgba(231, 76, 60, 0.3);
+    }
+
+    @media (max-width: 900px) {
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .side-menu {
+        position: static;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 12px;
+      }
+
+      .side-menu-item {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="toast-container"></div>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner" style="width:40px;height:40px;border-width:4px;"></div>
+  </div>
+
+  <!-- Event Modal -->
+  <div class="modal-overlay" id="event-modal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Create Event</h2>
+        <button class="modal-close" onclick="closeModal()" aria-label="Close">&#x2715;</button>
+      </div>
+      <form id="event-form" onsubmit="submitEvent(event)">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="form-group">
+            <label class="form-label" for="ev-title">Event Title *</label>
+            <input class="form-input" type="text" id="ev-title" placeholder="Concert, Match, Show..." required />
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="ev-date">Date &amp; Time *</label>
+              <input class="form-input" type="datetime-local" id="ev-date" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ev-price">Base Price (&#8377;) *</label>
+              <input class="form-input" type="number" id="ev-price" placeholder="500" min="0" step="0.01" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ev-venue">Venue *</label>
+            <select class="form-select" id="ev-venue" required>
+              <option value="">-- Select a venue --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ev-desc">Description</label>
+            <textarea class="form-input" id="ev-desc" rows="3" placeholder="Describe the event..."
+              style="resize:vertical"></textarea>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="ev-category">Category</label>
+              <select class="form-select" id="ev-category">
+                <option value="">— None —</option>
+                <option value="Music">🎵 Music</option>
+                <option value="Sports">⚽ Sports</option>
+                <option value="Theatre">🎭 Theatre</option>
+                <option value="Comedy">🎬 Comedy</option>
+                <option value="Art">🎨 Art</option>
+                <option value="Other">📌 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ev-status">Status</label>
+              <select class="form-select" id="ev-status">
+                <option value="UPCOMING">Upcoming</option>
+                <option value="ONGOING">Ongoing</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:24px">
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="flex:1" id="form-submit-btn">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <header class="navbar" id="navbar"></header>
+
+  <section class="page-hero" style="padding:40px 0 32px">
+    <div class="container">
+      <h1>&#9881;&#65039; Admin Panel</h1>
+      <p style="color:var(--text-dim);margin-top:8px">Manage events, generate seats, and control the platform.</p>
+    </div>
+  </section>
+
+  <div class="container admin-layout">
+    <!-- Side menu -->
+    <div class="side-menu">
+      <button class="side-menu-item active" id="menu-overview" onclick="showSection('overview')">&#128202;
+        Overview</button>
+      <button class="side-menu-item" id="menu-events" onclick="showSection('events')">&#127914; Events</button>
+    </div>
+
+    <!-- Main content -->
+    <div>
+
+      <!-- ══ OVERVIEW SECTION ══════════════════════════════ -->
+      <div id="section-overview">
+
+        <!-- Stat KPI cards -->
+        <div class="overview-grid">
+          <div class="ov-card accent-purple">
+            <div class="ov-card-icon">&#127914;</div>
+            <div class="ov-card-label">Total Events</div>
+            <div class="ov-card-value" id="ov-total-events">—</div>
+            <div class="ov-card-sub" id="ov-upcoming-events">— upcoming</div>
+          </div>
+          <div class="ov-card accent-green">
+            <div class="ov-card-icon">&#127922;</div>
+            <div class="ov-card-label">Seats Available</div>
+            <div class="ov-card-value" id="ov-seats">—</div>
+            <div class="ov-card-sub" id="ov-no-seats-sub">— events need seats</div>
+          </div>
+          <div class="ov-card accent-gold">
+            <div class="ov-card-icon">&#9989;</div>
+            <div class="ov-card-label">Ready to Book</div>
+            <div class="ov-card-value" id="ov-ready">—</div>
+            <div class="ov-card-sub">events with seats</div>
+          </div>
+          <div class="ov-card accent-red">
+            <div class="ov-card-icon">&#128683;</div>
+            <div class="ov-card-label">Cancelled</div>
+            <div class="ov-card-value" id="ov-cancelled">—</div>
+            <div class="ov-card-sub">events cancelled</div>
+          </div>
+          <div class="ov-card accent-blue">
+            <div class="ov-card-icon">💰</div>
+            <div class="ov-card-label">Total Revenue</div>
+            <div class="ov-card-value" id="ov-revenue">—</div>
+            <div class="ov-card-sub" id="ov-revenue-sub">from confirmed bookings</div>
+          </div>
+          <div class="ov-card accent-teal">
+            <div class="ov-card-icon">🎟️</div>
+            <div class="ov-card-label">Total Bookings</div>
+            <div class="ov-card-value" id="ov-bookings">—</div>
+            <div class="ov-card-sub" id="ov-bookings-sub">— cancelled</div>
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="section-label">&#9889; Quick Actions</div>
+        <div class="quick-actions">
+          <button class="btn btn-primary" onclick="showSection('events');openCreateModal()">+ New Event</button>
+          <button class="btn btn-secondary" id="gen-all-btn" onclick="generateAllMissingSeats()">&#127922; Generate All
+            Missing Seats</button>
+          <button class="btn btn-secondary" onclick="showSection('events')">&#128203; Manage Events</button>
+        </div>
+
+        <!-- Event status breakdown bar -->
+        <div class="rev-bar-wrap">
+          <div class="rev-bar-header">
+            <span class="rev-bar-title">&#128202; Event Status Breakdown</span>
+            <span id="ov-total-label" style="font-size:0.8rem;color:var(--muted)"></span>
+          </div>
+          <div id="status-bars"></div>
+        </div>
+
+        <!-- Top Events by Revenue -->
+        <div class="rev-bar-wrap" id="top-events-wrap" style="display:none">
+          <div class="rev-bar-header">
+            <span class="rev-bar-title">🏆 Top Events by Revenue</span>
+            <span style="font-size:0.8rem;color:var(--muted)">Top 5</span>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:0.85rem">
+            <thead>
+              <tr style="color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px">
+                <th style="padding:6px 10px;text-align:left;font-weight:600">#</th>
+                <th style="padding:6px 10px;text-align:left;font-weight:600">Event</th>
+                <th style="padding:6px 10px;text-align:right;font-weight:600">Bookings</th>
+                <th style="padding:6px 10px;text-align:right;font-weight:600">Revenue</th>
+              </tr>
+            </thead>
+            <tbody id="top-events-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- System health -->
+        <div class="section-label">&#128268; System Health</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px">
+          <span class="health-badge ok">&#9679; API Online</span>
+          <span class="health-badge ok" id="health-kafka">&#9679; Kafka</span>
+          <span class="health-badge ok" id="health-db">&#9679; Database</span>
+          <span class="health-badge" id="health-mail">&#9679; Email</span>
+        </div>
+
+        <!-- Events needing seats -->
+        <div class="section-label">&#9888;&#65039; Events Needing Seats</div>
+        <div class="table-wrap" id="missing-seats-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="missing-seats-tbody">
+              <tr>
+                <td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- ══ EVENTS SECTION ════════════════════════════════ -->
+      <div id="section-events" style="display:none">
+        <div class="section-header">
+          <h2 style="font-size:1.1rem;font-weight:700">All Events</h2>
+          <button class="btn btn-primary btn-sm" onclick="openCreateModal()">+ New Event</button>
+        </div>
+
+        <!-- Legend -->
+        <div
+          style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 16px">
+          <span style="font-size:0.85rem;font-weight:600;color:var(--text-dim)">Seat status:</span>
+          <span class="seats-badge has-seats">&#9989; Seats ready — users can book</span>
+          <span class="seats-badge no-seats">&#9888;&#65039; No seats — click Generate Seats</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Date</th>
+                <th>Venue</th>
+                <th>Price</th>
+                <th>Seats</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody">
+              <tr>
+                <td colspan="8" style="text-align:center;padding:32px">
+                  <div class="spinner"></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script>
+    let editingId = null;
+    let events = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAdmin()) return;
+      buildNav('admin');
+      await Promise.all([loadEvents(), loadVenues(), loadStats()]);
+    });
+
+    async function loadStats() {
+      try {
+        const s = await API.adminStats();
+        // Mail badge
+        const mailBadge = document.getElementById('health-mail');
+        if (s.mail) {
+          mailBadge.className = 'health-badge ok';
+          mailBadge.textContent = '\u25cf Email Active';
+        } else {
+          mailBadge.className = 'health-badge off';
+          mailBadge.textContent = '\u25cb Email Disabled';
+        }
+        // Revenue card
+        document.getElementById('ov-revenue').textContent =
+          '\u20b9' + Number(s.totalRevenue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 0 });
+        document.getElementById('ov-bookings').textContent = s.totalBookings ?? 0;
+        document.getElementById('ov-bookings-sub').textContent =
+          (s.cancelledBookings ?? 0) + ' cancelled';
+        // Top events table
+        const topEvents = s.topEvents ?? [];
+        const wrap = document.getElementById('top-events-wrap');
+        const tbody = document.getElementById('top-events-tbody');
+        if (topEvents.length) {
+          wrap.style.display = '';
+          tbody.innerHTML = topEvents.map((ev, i) =>
+            `<tr style="border-top:1px solid var(--border)">
+              <td style="padding:8px 10px;color:var(--muted);font-size:0.78rem">${i + 1}</td>
+              <td style="padding:8px 10px;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(ev.title)}</td>
+              <td style="padding:8px 10px;text-align:right;color:var(--text-dim)">${ev.bookings}</td>
+              <td style="padding:8px 10px;text-align:right;font-weight:700;color:var(--gold);font-family:var(--font-mono)">
+                \u20b9${Number(ev.revenue).toLocaleString('en-IN', { minimumFractionDigits: 0 })}
+              </td>
+            </tr>`).join('');
+        }
+      } catch { /* keep defaults */ }
+    }
+
+    /* ── Venues dropdown ───────────────────────────────────── */
+    async function loadVenues() {
+      try {
+        const venues = await API.adminGetVenues();
+        const sel = document.getElementById('ev-venue');
+        sel.innerHTML = '<option value="">-- Select a venue --</option>';
+        venues.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = v.name + ' — ' + v.city;
+          sel.appendChild(opt);
+        });
+      } catch (err) {
+        console.error('Could not load venues:', err);
+        Toast.error('Could not load venues. Make sure you are logged in as admin.');
+      }
+    }
+
+    /* ── Load all events ───────────────────────────────────── */
+    async function loadEvents() {
+      Loading.show();
+      try {
+        events = await API.adminGetEvents();
+        renderEvents(events);
+        updateOverview(events);
+      } catch (err) {
+        Toast.error(err.message);
+      } finally {
+        Loading.hide();
+      }
+    }
+
+    /* ── Overview / stats ──────────────────────────────────── */
+    function updateOverview(evs) {
+      const total = evs.length;
+      const upcoming = evs.filter(e => e.status === 'UPCOMING').length;
+      const cancelled = evs.filter(e => e.status === 'CANCELLED').length;
+      const noSeats = evs.filter(e => (e.availableSeats ?? 0) === 0 && e.status === 'UPCOMING').length;
+      const hasSeats = evs.filter(e => (e.availableSeats ?? 0) > 0 && e.status !== 'CANCELLED').length;
+      const totalSeats = evs.filter(e => e.status !== 'CANCELLED').reduce((s, e) => s + (e.availableSeats ?? 0), 0);
+
+      animateCountUp(document.getElementById('ov-total-events'), total, 700);
+      document.getElementById('ov-upcoming-events').textContent = upcoming + ' upcoming';
+      animateCountUp(document.getElementById('ov-seats'), totalSeats, 800);
+      document.getElementById('ov-no-seats-sub').textContent = noSeats + ' events need seats';
+      animateCountUp(document.getElementById('ov-ready'), hasSeats, 700);
+      animateCountUp(document.getElementById('ov-cancelled'), cancelled, 650);
+      document.getElementById('ov-total-label').textContent = total + ' events total';
+
+      // Status breakdown bars
+      const statusDefs = [
+        { key: 'UPCOMING', label: 'Upcoming', color: '#6C63FF' },
+        { key: 'ONGOING', label: 'Ongoing', color: '#43D998' },
+        { key: 'COMPLETED', label: 'Completed', color: '#5C637A' },
+        { key: 'CANCELLED', label: 'Cancelled', color: '#e74c3c' },
+      ];
+      const barsEl = document.getElementById('status-bars');
+      barsEl.innerHTML = statusDefs.map(def => {
+        const count = evs.filter(e => e.status === def.key).length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `<div class="status-bar-row">
+          <span class="status-bar-label">${def.label}</span>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" style="width:${pct}%;background:${def.color}"></div>
+          </div>
+          <span class="status-bar-count">${count}</span>
+        </div>`;
+      }).join('');
+
+      // Health badges — fetched from API
+
+      // Missing seats table
+      const missing = evs.filter(e => (e.availableSeats ?? 0) === 0 && e.status === 'UPCOMING');
+      const tbody = document.getElementById('missing-seats-tbody');
+      if (!missing.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#27ae60;font-weight:600">&#9989; All upcoming events have seats!</td></tr>';
+      } else {
+        tbody.innerHTML = missing.map(ev => `
+          <tr>
+            <td style="color:var(--muted);font-family:var(--font-mono);font-size:0.8rem">${ev.id}</td>
+            <td style="font-weight:600">${escHtml(ev.title)}</td>
+            <td style="font-size:0.8rem">${fmt.date(ev.eventDate)}</td>
+            <td><span class="badge badge-accent">UPCOMING</span></td>
+            <td>
+              <button class="btn-gen" id="gen-btn-ov-${ev.id}" onclick="generateSeatsFromOverview(${ev.id}, this)">
+                &#127922; Generate Seats
+              </button>
+            </td>
+          </tr>`).join('');
+      }
+    }
+
+    /* ── Generate seats from overview ─────────────────────── */
+    async function generateSeatsFromOverview(id, btn) {
+      btn.disabled = true; btn.textContent = 'Generating…';
+      try {
+        const result = await API.adminGenSeats(id);
+        const idx = events.findIndex(e => e.id === id);
+        if (idx !== -1) events[idx] = result;
+        updateOverview(events);
+        renderEvents(events);
+        Toast.success('Seats generated for "' + result.title + '" — ' + result.availableSeats + ' seats ready!');
+      } catch (err) {
+        Toast.error('Failed: ' + err.message);
+        btn.disabled = false; btn.textContent = '&#127922; Generate Seats';
+      }
+    }
+
+    /* ── Render events table ───────────────────────────────── */
+    function renderEvents(evs) {
+      const tbody = document.getElementById('events-tbody');
+      if (!evs.length) {
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">' +
+          '<div class="empty-state-icon">&#128219;</div>' +
+          '<h3>No events yet</h3><p>Click + New Event to create one.</p></div></td></tr>';
+        return;
+      }
+      const statusColor = { UPCOMING: 'badge-accent', ONGOING: 'badge-success', CANCELLED: 'badge-danger', COMPLETED: 'badge-muted' };
+      tbody.innerHTML = evs.map(ev => {
+        const hasSeats = (ev.availableSeats ?? 0) > 0;
+        const seatsBadge = hasSeats
+          ? '<span class="seats-badge has-seats">&#9989; ' + ev.availableSeats + ' available</span>'
+          : '<span class="seats-badge no-seats">&#9888; No seats</span>';
+        const genBtnLabel = hasSeats ? '&#128260; Regenerate' : '&#127922; Generate Seats';
+        const genBtnDim = hasSeats ? 'style="opacity:0.55"' : '';
+        const genBtnTitle = hasSeats ? 'Seats already exist. Regenerate only if missing.' : 'Generate seats to make this event bookable';
+        return '<tr id="event-row-' + ev.id + '">' +
+          '<td style="font-family:var(--font-mono);font-size:0.8rem;color:var(--muted)">' + ev.id + '</td>' +
+          '<td style="font-weight:600;max-width:180px;word-break:break-word">' + escHtml(ev.title) + '</td>' +
+          '<td style="font-size:0.8rem;white-space:nowrap">' + fmt.date(ev.eventDate) + '</td>' +
+          '<td style="font-size:0.85rem">' + escHtml(ev.venueName || '—') + '</td>' +
+          '<td style="font-family:var(--font-mono);color:var(--gold)">' + fmt.currency(ev.basePrice) + '</td>' +
+          '<td>' + seatsBadge + '</td>' +
+          '<td><span class="badge ' + (statusColor[ev.status] || 'badge-muted') + '">' + ev.status + '</span></td>' +
+          '<td><div class="action-cell">' +
+          '<button class="btn-gen" id="gen-btn-' + ev.id + '" ' + genBtnDim +
+          ' onclick="generateSeats(' + ev.id + ', this)" title="' + genBtnTitle + '">' + genBtnLabel + '</button>' +
+          '<button class="btn btn-secondary btn-sm" onclick="openEditModal(' + ev.id + ')">&#9999;&#65039; Edit</button>' +
+          '<button class="btn btn-danger btn-sm" onclick="deleteEvent(' + ev.id + ', this)">&#128465;</button>' +
+          '</div></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    /* ── Generate seats (events table) ────────────────────── */
+    async function generateSeats(id, btn) {
+      const ev = events.find(e => e.id === id);
+      if (ev && (ev.availableSeats ?? 0) > 0) {
+        if (!confirm('"' + ev.title + '" already has ' + ev.availableSeats + ' seats.\nRegenerate only if seats appear missing. Continue?')) return;
+      }
+      btn.disabled = true; btn.textContent = 'Generating...';
+      try {
+        const result = await API.adminGenSeats(id);
+        Toast.success('Seats generated for "' + result.title + '" — ' + result.availableSeats + ' seats ready!');
+        const idx = events.findIndex(e => e.id === id);
+        if (idx !== -1) events[idx] = result;
+        renderEvents(events);
+        updateOverview(events);
+      } catch (err) {
+        Toast.error('Failed to generate seats: ' + err.message);
+        btn.disabled = false;
+        btn.innerHTML = '&#127922; Generate Seats';
+      }
+    }
+
+    /* ── Generate ALL missing ──────────────────────────────── */
+    async function generateAllMissingSeats() {
+      const missing = events.filter(e => (e.availableSeats ?? 0) === 0 && e.status === 'UPCOMING');
+      if (!missing.length) { Toast.warning('All upcoming events already have seats!'); return; }
+      const btn = document.getElementById('gen-all-btn');
+      btn.disabled = true; btn.textContent = 'Generating for ' + missing.length + ' events…';
+      let success = 0, failed = 0;
+      for (const ev of missing) {
+        try {
+          const result = await API.adminGenSeats(ev.id);
+          const idx = events.findIndex(e => e.id === ev.id);
+          if (idx !== -1) events[idx] = result;
+          success++;
+        } catch { failed++; }
+      }
+      renderEvents(events);
+      updateOverview(events);
+      Toast.success('Done! Seats generated for ' + success + ' event(s).' + (failed ? ' ' + failed + ' failed.' : ''));
+      btn.disabled = false; btn.textContent = '&#127922; Generate All Missing Seats';
+    }
+
+    /* ── Section switching ─────────────────────────────────── */
+    function showSection(name) {
+      ['overview', 'events'].forEach(s => {
+        document.getElementById('section-' + s).style.display = s === name ? '' : 'none';
+        document.getElementById('menu-' + s).classList.toggle('active', s === name);
+      });
+      // Always re-fetch fresh data when switching to overview
+      if (name === 'overview') loadEvents();
+    }
+
+    /* ── Modals ────────────────────────────────────────────── */
+    function openCreateModal() {
+      editingId = null;
+      document.getElementById('modal-title').textContent = 'Create Event';
+      document.getElementById('form-submit-btn').textContent = 'Create Event';
+      document.getElementById('event-form').reset();
+      document.getElementById('event-modal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+      const ev = events.find(e => e.id === id);
+      if (!ev) return;
+      editingId = id;
+      document.getElementById('modal-title').textContent = 'Edit Event';
+      document.getElementById('form-submit-btn').textContent = 'Save Changes';
+      document.getElementById('ev-title').value = ev.title || '';
+      document.getElementById('ev-price').value = ev.basePrice || '';
+      document.getElementById('ev-desc').value = ev.description || '';
+      document.getElementById('ev-category').value = ev.category || '';
+      document.getElementById('ev-status').value = ev.status || 'UPCOMING';
+      document.getElementById('ev-venue').value = ev.venueId || '';
+      if (ev.eventDate) document.getElementById('ev-date').value = new Date(ev.eventDate).toISOString().slice(0, 16);
+      document.getElementById('event-modal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('event-modal').classList.remove('open'); }
+
+    /* ── Submit ────────────────────────────────────────────── */
+    async function submitEvent(e) {
+      e.preventDefault();
+      const btn = document.getElementById('form-submit-btn');
+      btn.disabled = true; btn.textContent = 'Saving...';
+      const body = {
+        title: document.getElementById('ev-title').value.trim(),
+        eventDate: document.getElementById('ev-date').value,
+        basePrice: parseFloat(document.getElementById('ev-price').value),
+        venueId: parseInt(document.getElementById('ev-venue').value),
+        description: document.getElementById('ev-desc').value.trim(),
+        category: document.getElementById('ev-category').value || null,
+        status: document.getElementById('ev-status').value,
+      };
+      try {
+        if (editingId) {
+          await API.adminUpdateEvent(editingId, body);
+          Toast.success('Event updated successfully!');
+        } else {
+          await API.adminCreateEvent(body);
+          Toast.success('Event created! Click "Generate Seats" to make it bookable.');
+        }
+        closeModal();
+        await loadEvents();
+      } catch (err) {
+        Toast.error(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editingId ? 'Save Changes' : 'Create Event';
+      }
+    }
+
+    /* ── Delete ────────────────────────────────────────────── */
+    async function deleteEvent(id, btn) {
+      const ev = events.find(e => e.id === id);
+      if (!confirm('Cancel event "' + (ev ? ev.title : id) + '"?\nThis cannot be undone.')) return;
+      btn.disabled = true;
+      try {
+        await API.adminDeleteEvent(id);
+        Toast.success('Event cancelled.');
+        await loadEvents();
+      } catch (err) {
+        Toast.error(err.message);
+        btn.disabled = false;
+      }
+    }
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+
+</html>

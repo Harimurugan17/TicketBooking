@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — Browse Events</title>
+  <meta name="description" content="Discover and book tickets for concerts, sports, theatre, and more." />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .hero-sub {
+      color: var(--text-dim);
+      font-size: 1.05rem;
+      max-width: 520px;
+    }
+
+    .search-section {
+      margin: 32px 0;
+    }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 28px;
+    }
+
+    .event-card-banner {
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 12px;
+    }
+
+    .filters-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .result-count {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+    }
+
+    .skel-banner {
+      height: 140px;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+
+    .skel-line {
+      height: 14px;
+      margin-bottom: 8px;
+    }
+
+    .skel-line-sm {
+      height: 11px;
+      width: 60%;
+    }
+
+    .skel-card {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .skel-body {
+      padding: 16px;
+    }
+
+    .no-events {
+      grid-column: 1/-1;
+    }
+
+    .event-emoji {
+      font-size: 3.5rem;
+    }
+
+    .filter-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .filter-section-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner" style="width:40px;height:40px;border-width:4px;"></div>
+  </div>
+  <div id="toast-container"></div>
+
+  <!-- Animated background -->
+  <div class="animated-bg" aria-hidden="true">
+    <div class="noise"></div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="navbar" id="navbar"></header>
+
+  <!-- Hero -->
+  <section class="page-hero">
+    <div class="container">
+      <p
+        style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:14px">
+        🎫 Live Events Platform</p>
+      <h1>Find Your Next<br /><span
+          style="background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Unforgettable
+          Experience ✨</span></h1>
+      <p class="hero-sub mt-16">Concerts, sports, theatre, and more — book your favourite events in seconds.</p>
+    </div>
+  </section>
+
+  <!-- Search + Filter -->
+  <section class="search-section">
+    <div class="container">
+      <form class="search-bar" id="search-form" onsubmit="handleSearch(event)">
+        <input class="form-input" type="text" id="kw" placeholder="&#128269;  Search by event name, artist, sport..."
+          aria-label="Search events" />
+        <select class="form-select" id="city" aria-label="Filter by city">
+          <option value="">All Cities</option>
+          <option value="Chennai">Chennai</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Bengaluru">Bengaluru</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Kolkata">Kolkata</option>
+          <option value="Hyderabad">Hyderabad</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <button class="btn btn-secondary" type="button" onclick="clearSearch()">Clear</button>
+      </form>
+      <br>
+      <!-- Advanced Filters -->
+      <div class="filter-section">
+        <div class="filter-section-row">
+          <span class="filter-group-label">&#128181; Price</span>
+          <button class="filter-pill active" data-filter="price" data-value="all"
+            onclick="setFilter('price','all',this)">Any</button>
+          <button class="filter-pill" data-filter="price" data-value="budget"
+            onclick="setFilter('price','budget',this)">Budget &lt;&#8377;500</button>
+          <button class="filter-pill" data-filter="price" data-value="mid" onclick="setFilter('price','mid',this)">Mid
+            &#8377;500&#8211;2000</button>
+          <button class="filter-pill" data-filter="price" data-value="premium"
+            onclick="setFilter('price','premium',this)">Premium &gt;&#8377;2000</button>
+        </div>
+        <div class="filter-section-row" style="margin-top:10px">
+          <span class="filter-group-label">&#128197; Date</span>
+          <button class="filter-pill active" data-filter="date" data-value="all"
+            onclick="setFilter('date','all',this)">Any</button>
+          <button class="filter-pill" data-filter="date" data-value="today"
+            onclick="setFilter('date','today',this)">Today</button>
+          <button class="filter-pill" data-filter="date" data-value="week" onclick="setFilter('date','week',this)">This
+            Week</button>
+          <button class="filter-pill" data-filter="date" data-value="month"
+            onclick="setFilter('date','month',this)">This Month</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Events grid -->
+  <main>
+    <div class="container" style="padding-bottom: 64px;">
+      <!-- Featured event banner -->
+      <div id="featured-banner-wrap"></div>
+
+      <!-- Category chips -->
+      <div class="category-chips" id="category-chips">
+        <button class="cat-chip active" data-cat="all" onclick="filterCategory('all',this)">🎨 All</button>
+        <button class="cat-chip" data-cat="Music" onclick="filterCategory('Music',this)">🎵 Music</button>
+        <button class="cat-chip" data-cat="Sports" onclick="filterCategory('Sports',this)">⚽ Sports</button>
+        <button class="cat-chip" data-cat="Theatre" onclick="filterCategory('Theatre',this)">🎭 Theatre</button>
+        <button class="cat-chip" data-cat="Comedy" onclick="filterCategory('Comedy',this)">🎬 Comedy</button>
+        <button class="cat-chip" data-cat="Art" onclick="filterCategory('Art',this)">🎨 Art</button>
+      </div>
+
+      <div class="filters-row">
+        <div class="result-count" id="result-count">Loading events...</div>
+      </div>
+      <div class="events-grid" id="events-grid"></div>
+    </div>
+  </main>
+
+  <script src="/api.js"></script>
+  <script>
+    // Category → { emoji, gradient } theme map
+    const CATEGORY_THEME = {
+      'Music': { emoji: '🎵', grad: 'linear-gradient(135deg,#1a0033 0%,#5b0ea6 55%,#f040fb44 100%)' },
+      'Sports': { emoji: '⚽', grad: 'linear-gradient(135deg,#001a12 0%,#00512f 55%,#00ff8844 100%)' },
+      'Theatre': { emoji: '🎭', grad: 'linear-gradient(135deg,#1a0800 0%,#7a2900 55%,#ffb30055 100%)' },
+      'Comedy': { emoji: '🎬', grad: 'linear-gradient(135deg,#1a0f00 0%,#6b3800 55%,#ff990055 100%)' },
+      'Art': { emoji: '🎨', grad: 'linear-gradient(135deg,#000d1a 0%,#003366 55%,#00c8ff55 100%)' },
+      'Other': { emoji: '📌', grad: 'linear-gradient(135deg,#0d001a 0%,#380055 55%,#aa44ff55 100%)' },
+      'default': { emoji: '🎪', grad: 'linear-gradient(135deg,#0d0028 0%,#2d0a6e 55%,#6c63ff55 100%)' },
+    };
+    function getCategoryTheme(cat) {
+      return CATEGORY_THEME[cat] || CATEGORY_THEME['default'];
+    }
+    let allEvents = [];
+    const activeFilters = { price: 'all', date: 'all' };
+    let activeCategoryFilter = 'all';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      buildNav('events');
+      await loadEvents();
+    });
+
+    async function loadEvents(keyword = '', city = '') {
+      renderSkeletons();
+      try {
+        allEvents = await API.getEvents(keyword, city);
+        renderFeatured(allEvents);
+        applyFilters();
+      } catch (err) {
+        document.getElementById('events-grid').innerHTML =
+          `<div class="no-events empty-state"><div class="empty-state-icon">&#128533;</div><h3>Could not load events</h3><p>${err.message}</p></div>`;
+        document.getElementById('result-count').textContent = '';
+      }
+    }
+
+    function renderSkeletons() {
+      const g = document.getElementById('events-grid');
+      g.innerHTML = Array(6).fill(0).map(() => `
+        <div class="skel-card">
+          <div class="skeleton skel-banner"></div>
+          <div class="skel-body">
+            <div class="skeleton skel-line" style="width:80%"></div>
+            <div class="skeleton skel-line" style="width:60%"></div>
+            <div class="skeleton skel-line-sm skeleton"></div>
+          </div>
+        </div>`).join('');
+      document.getElementById('result-count').textContent = 'Loading events…';
+    }
+
+    function renderEvents(events) {
+      const g = document.getElementById('events-grid');
+      const count = document.getElementById('result-count');
+      if (!events.length) {
+        g.innerHTML = `<div class="no-events empty-state">
+          <div class="empty-state-icon">🎟️</div>
+          <h3>No events found</h3>
+          <p>Try a different keyword or city.</p>
+          <button class="btn btn-outline mt-16" onclick="clearSearch()">Clear Search</button>
+        </div>`;
+        count.textContent = '0 events found';
+        return;
+      }
+      count.textContent = `${events.length} event${events.length !== 1 ? 's' : ''} found`;
+      g.innerHTML = events.map((ev, i) => {
+        const theme = getCategoryTheme(ev.category);
+        const grad = theme.grad;
+        const emoji = theme.emoji;
+        const seats = ev.availableSeats ?? '?';
+        const badge = seats === 0
+          ? `<span class="badge badge-danger">Sold Out</span>`
+          : seats < 20
+            ? `<span class="badge badge-gold">🔥 ${seats} left</span>`
+            : `<span class="badge badge-success">${seats} seats</span>`;
+        return `
+        <div class="event-card reveal reveal-delay-${Math.min((i % 4) + 1, 4)}" role="article" onclick="location.href='/event.html?id=${ev.id}'">
+          <div class="event-card-banner" style="background:${grad}">
+            <div class="event-card-banner-overlay"></div>
+            <div class="event-card-banner-emoji">${emoji}</div>
+            <div class="event-card-banner-badge">${badge}</div>
+          </div>
+          <div class="event-card-body">
+            <div class="event-card-title">${escHtml(ev.title)}</div>
+            <div class="event-card-meta">
+              <div class="event-card-meta-item">📅 ${fmt.date(ev.eventDate)}</div>
+              <div class="event-card-meta-item">📍 ${escHtml(ev.venueName || ev.venue?.name || '—')}, ${escHtml(ev.venueCity || ev.venue?.city || '')}</div>
+            </div>
+            <div class="event-card-footer">
+              <span class="event-price">from ${fmt.currency(ev.basePrice)}</span>
+              <a href="/event.html?id=${ev.id}" class="btn btn-primary btn-sm" aria-label="View seats for ${escHtml(ev.title)}" onclick="event.stopPropagation()">View Seats →</a>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      initScrollReveal();
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const kw = document.getElementById('kw').value.trim();
+      const city = document.getElementById('city').value;
+      loadEvents(kw, city);
+    }
+
+    function clearSearch() {
+      document.getElementById('kw').value = '';
+      document.getElementById('city').value = '';
+      // Reset filter pills
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.filter-pill[data-value="all"]').forEach(p => p.classList.add('active'));
+      activeFilters.price = 'all';
+      activeFilters.date = 'all';
+      loadEvents();
+    }
+
+    function setFilter(type, value, btn) {
+      activeFilters[type] = value;
+      document.querySelectorAll(`.filter-pill[data-filter="${type}"]`).forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    }
+
+    function filterCategory(cat, btn) {
+      activeCategoryFilter = cat;
+      document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    }
+
+    function renderFeatured(events) {
+      const wrap = document.getElementById('featured-banner-wrap');
+      if (!wrap || !events.length) return;
+      const ev = events.find(e => (e.availableSeats ?? 1) > 0) || events[0];
+      if (!ev) return;
+      wrap.innerHTML = `
+        <div class="featured-banner reveal" onclick="location.href='/event.html?id=${ev.id}'">
+          <div class="featured-banner-bg" style="background:${getCategoryTheme(ev.category).grad}"></div>
+          <div class="featured-banner-overlay"></div>
+          <div class="featured-banner-content">
+            <div class="featured-label">⭐ Featured Event</div>
+            <div class="featured-title">${escHtml(ev.title)}</div>
+            <div class="featured-meta">
+              <span>📅 ${fmt.date(ev.eventDate)}</span>
+              <span>📍 ${escHtml(ev.venueName || ev.venue?.name || '')}</span>
+              <span class="featured-price">from ${fmt.currency(ev.basePrice)}</span>
+            </div>
+          </div>
+        </div>`;
+      initScrollReveal();
+    }
+
+    function applyFilters() {
+      let filtered = [...allEvents];
+      // Category filter
+      if (activeCategoryFilter !== 'all') {
+        filtered = filtered.filter(e => {
+          const cat = (e.category || e.eventCategory || '').toLowerCase();
+          return cat.includes(activeCategoryFilter.toLowerCase());
+        });
+      }
+      if (activeFilters.price === 'budget') filtered = filtered.filter(e => Number(e.basePrice) < 500);
+      if (activeFilters.price === 'mid') filtered = filtered.filter(e => Number(e.basePrice) >= 500 && Number(e.basePrice) <= 2000);
+      if (activeFilters.price === 'premium') filtered = filtered.filter(e => Number(e.basePrice) > 2000);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const week = new Date(today); week.setDate(today.getDate() + 7);
+      const month = new Date(today); month.setMonth(today.getMonth() + 1);
+      if (activeFilters.date === 'today') filtered = filtered.filter(e => { const d = new Date(e.eventDate); return d >= today && d < new Date(today.getTime() + 86400000); });
+      if (activeFilters.date === 'week') filtered = filtered.filter(e => { const d = new Date(e.eventDate); return d >= today && d < week; });
+      if (activeFilters.date === 'month') filtered = filtered.filter(e => { const d = new Date(e.eventDate); return d >= today && d < month; });
+      renderEvents(filtered);
+    }
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+
+</html>

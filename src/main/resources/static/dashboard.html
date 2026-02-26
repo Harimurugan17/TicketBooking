@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — My Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .dash-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 32px;
+      padding: 40px 0 64px;
+      align-items: start;
+    }
+
+    .profile-card {
+      position: sticky;
+      top: 80px;
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .avatar-large {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 auto 16px;
+      box-shadow: 0 0 32px rgba(108, 99, 255, 0.4);
+    }
+
+    .profile-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .profile-email {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+      word-break: break-all;
+    }
+
+    .profile-badge {
+      margin-top: 12px;
+    }
+
+    .profile-stat {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pstat {
+      text-align: center;
+    }
+
+    .pstat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--gold);
+    }
+
+    .pstat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .booking-row td:first-child {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .cancel-link {
+      font-size: 0.78rem;
+      color: var(--danger);
+      background: none;
+      border: none;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: var(--transition);
+    }
+
+    .cancel-link:hover {
+      opacity: 1;
+    }
+
+    .view-ticket-link {
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: none;
+      margin-right: 8px;
+    }
+
+    .view-ticket-link:hover {
+      color: var(--accent-2);
+    }
+
+    @media (max-width: 768px) {
+      .dash-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-card {
+        position: static;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="toast-container"></div>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner" style="width:40px;height:40px;border-width:4px;"></div>
+  </div>
+  <div id="toast-container"></div>
+  <div class="animated-bg" aria-hidden="true">
+    <div class="noise"></div>
+  </div>
+  <header class="navbar" id="navbar"></header>
+
+  <section class="page-hero" style="padding:48px 0 36px">
+    <div class="container">
+      <p
+        style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:12px">
+        👤 My Account</p>
+      <h1 style="font-size:2rem">My Dashboard</h1>
+      <p style="color:var(--text-dim);margin-top:8px">Manage your bookings and profile settings.</p>
+    </div>
+  </section>
+
+  <div class="container dash-layout">
+    <!-- Profile card -->
+    <div class="profile-card" id="profile-card">
+      <div class="avatar-large" id="avatar">??</div>
+      <div class="profile-name" id="profile-name">Loading...</div>
+      <div class="profile-email" id="profile-email"></div>
+      <div class="profile-badge" id="profile-badge"></div>
+      <div class="profile-stat" id="profile-stat">
+        <div class="pstat">
+          <div class="pstat-val skeleton" style="width:30px;height:28px;display:inline-block"></div>
+          <div class="pstat-label">Bookings</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-val skeleton" style="width:50px;height:28px;display:inline-block"></div>
+          <div class="pstat-label">Spent</div>
+        </div>
+      </div>
+
+      <!-- Edit Profile Toggle -->
+      <button class="btn btn-secondary btn-sm btn-full" style="margin-top:16px" onclick="toggleEditProfile()"
+        id="edit-profile-btn">
+        &#9999;&#65039; Edit Profile
+      </button>
+      <div class="profile-edit-form" id="edit-profile-form">
+        <div class="form-group">
+          <label class="form-label" for="edit-name">Full Name</label>
+          <input class="form-input" type="text" id="edit-name" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-phone">Phone</label>
+          <input class="form-input" type="tel" id="edit-phone" placeholder="+91 9876543210" />
+        </div>
+        <button class="btn btn-primary btn-sm btn-full" onclick="saveProfile()" id="save-profile-btn">Save
+          Changes</button>
+        <button class="btn btn-secondary btn-sm btn-full" style="margin-top:4px"
+          onclick="toggleEditProfile()">Cancel</button>
+      </div>
+
+      <button class="btn btn-danger btn-sm btn-full" style="margin-top:16px" onclick="logout()">Sign Out</button>
+    </div>
+
+    <!-- Bookings table -->
+    <div>
+      <div class="section-title">&#127915; My Bookings</div>
+      <div class="table-wrap" id="bookings-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Event</th>
+              <th>Date</th>
+              <th>Seats</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-tbody">
+            <tr>
+              <td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">
+                <div class="spinner"></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script>
+    let currentProfile = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAuth()) return;
+      buildNav('dashboard');
+      Loading.show();
+      try {
+        const [profile, bookings] = await Promise.all([API.getProfile(), API.getMyBookings()]);
+        currentProfile = profile;
+        renderProfile(profile, bookings);
+        renderBookings(bookings);
+      } catch (err) {
+        Toast.error(err.message);
+      } finally {
+        Loading.hide();
+      }
+    });
+
+    function renderProfile(p, bookings) {
+      const name = p.fullName || p.full_name || p.email;
+      const totalSpent = bookings.filter(b => b.status === 'CONFIRMED').reduce((s, b) => s + Number(b.totalAmount || 0), 0);
+      document.getElementById('avatar').textContent = fmt.initials(name);
+      document.getElementById('profile-name').textContent = name;
+      document.getElementById('profile-email').textContent = p.email;
+      document.getElementById('profile-badge').innerHTML = `<span class="badge ${p.role === 'ADMIN' ? 'badge-gold' : 'badge-accent'}">${p.role}</span>`;
+      // Render stat placeholders then animate
+      const bkEl = document.createElement('div'); bkEl.className = 'pstat-val count-up';
+      const spEl = document.createElement('div'); spEl.className = 'pstat-val count-up';
+      document.getElementById('profile-stat').innerHTML = '';
+      const s1 = document.createElement('div'); s1.className = 'pstat';
+      s1.append(bkEl); s1.insertAdjacentHTML('beforeend', '<div class="pstat-label">Bookings</div>');
+      const s2 = document.createElement('div'); s2.className = 'pstat';
+      s2.append(spEl); s2.insertAdjacentHTML('beforeend', '<div class="pstat-label">&#8377; Spent</div>');
+      document.getElementById('profile-stat').append(s1, s2);
+      animateCountUp(bkEl, bookings.length, 800);
+      animateCountUp(spEl, Math.round(totalSpent), 900);
+      // Pre-fill edit form
+      document.getElementById('edit-name').value = p.fullName || '';
+      document.getElementById('edit-phone').value = p.phone || '';
+    }
+
+    function toggleEditProfile() {
+      const form = document.getElementById('edit-profile-form');
+      const btn = document.getElementById('edit-profile-btn');
+      const open = form.classList.toggle('open');
+      btn.textContent = open ? '&#x2715; Close' : '&#9999;&#65039; Edit Profile';
+    }
+
+    async function saveProfile() {
+      const btn = document.getElementById('save-profile-btn');
+      const fullName = document.getElementById('edit-name').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      if (!fullName) { Toast.warning('Name cannot be empty.'); return; }
+      btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        const updated = await API.updateProfile({ fullName, phone });
+        currentProfile = updated;
+        document.getElementById('avatar').textContent = fmt.initials(updated.fullName || updated.email);
+        document.getElementById('profile-name').textContent = updated.fullName || updated.email;
+        // Update stored name so navbar shows updated initials
+        const stored = Auth.getUser();
+        if (stored) Auth.setUser({ ...stored, name: updated.fullName });
+        toggleEditProfile();
+        Toast.success('Profile updated successfully!');
+      } catch (err) {
+        Toast.error(err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Save Changes';
+      }
+    }
+
+    function renderBookings(bookings) {
+      const tbody = document.getElementById('bookings-tbody');
+      if (!bookings.length) {
+        tbody.innerHTML = `<tr><td colspan="7">
+          <div class="empty-state" style="padding:48px 24px;text-align:center">
+            <div style="font-size:3.5rem;margin-bottom:16px">🎫</div>
+            <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:8px">No bookings yet</h3>
+            <p style="color:var(--muted);font-size:0.88rem;margin-bottom:20px">Your confirmed tickets will appear here after booking an event.</p>
+            <a href="/events.html" class="btn btn-primary" style="display:inline-flex">🎪 Browse Events</a>
+          </div>
+        </td></tr>`;
+        return;
+      }
+      const statusColor = { CONFIRMED: 'badge-success', PENDING: 'badge-gold', CANCELLED: 'badge-danger', REFUNDED: 'badge-muted' };
+      tbody.innerHTML = bookings.map((bk, i) => {
+        const cancellable = bk.status === 'CONFIRMED' || bk.status === 'PENDING';
+        const policyTip = cancellable ? ' title="Free cancellation up to 24h before event"' : '';
+        return `
+        <tr class="booking-row reveal reveal-delay-${Math.min(i + 1, 4)}">
+          <td>#${bk.bookingId}</td>
+          <td style="font-weight:600;max-width:180px">${escHtml(bk.eventTitle || bk.eventName || '—')}</td>
+          <td style="font-size:0.8rem;white-space:nowrap">${bk.eventDate ? fmt.date(bk.eventDate) : '—'}</td>
+          <td style="font-size:0.8rem">${(bk.seatNumbers || bk.seats || []).map(s => s?.seatNumber || s).join(', ') || '—'}</td>
+          <td style="font-family:var(--font-mono);color:var(--gold)">${fmt.currency(bk.totalAmount)}</td>
+          <td><span class="badge ${statusColor[bk.status] || 'badge-muted'}">${bk.status}</span></td>
+          <td>
+            <a class="view-ticket-link" href="/booking.html?id=${bk.bookingId}">&#127915; View</a>
+            ${cancellable
+            ? `<button class="cancel-link"${policyTip} onclick="cancelBooking(${bk.bookingId}, this)">Cancel</button>`
+            : '—'}
+          </td>
+        </tr>`;
+      }).join('');
+      // Re-init scroll reveal for newly injected rows
+      initScrollReveal();
+    }
+
+    async function cancelBooking(id, btn) {
+      if (!confirm('Cancel this booking? Free cancellation is available up to 24 hours before the event.')) return;
+      btn.disabled = true; btn.textContent = '...';
+      try {
+        await API.cancelBooking(id);
+        Toast.success('Booking cancelled.');
+        location.reload();
+      } catch (err) {
+        Toast.error(err.message);
+        btn.disabled = false; btn.textContent = 'Cancel';
+      }
+    }
+
+    function escHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  </script>
+</body>
+
+</html>

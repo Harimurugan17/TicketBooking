@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — Event Details</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .event-hero {
+      padding: 56px 0 40px;
+      background: radial-gradient(ellipse 70% 80% at 60% -20%, rgba(108, 99, 255, 0.22) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .event-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 32px;
+      padding: 40px 0 64px;
+      align-items: start;
+    }
+
+    .event-status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .event-title {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .event-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .meta-item {
+      padding: 16px;
+      background: var(--surface-2);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .meta-item-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meta-item-val {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* ── Theatre seat map ───────────────────────────── */
+    .seat-panel {
+      position: sticky;
+      top: 80px;
+    }
+
+    /* Stage */
+    .seat-stage {
+      background: linear-gradient(135deg, rgba(108, 99, 255, 0.25), rgba(168, 85, 247, 0.15));
+      border: 1px solid rgba(108, 99, 255, 0.4);
+      border-radius: 60% 60% 0 0 / 30px 30px 0 0;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 10px 0 6px;
+      margin-bottom: 24px;
+    }
+
+    /* Section tier colours */
+    .seat-section {
+      margin-bottom: 20px;
+    }
+
+    .seat-section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .seat-section-label::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .section-VIP .seat-section-label::before {
+      background: #a855f7;
+    }
+
+    .section-GOLD .seat-section-label::before {
+      background: #f5a623;
+    }
+
+    .section-SILVER .seat-section-label::before {
+      background: #00bcd4;
+    }
+
+    .section-GENERAL .seat-section-label::before {
+      background: #607d8b;
+    }
+
+    .seat-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .seat-row-id {
+      font-size: 0.6rem;
+      color: var(--muted);
+      width: 20px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Seat buttons */
+    .seat {
+      width: 38px;
+      height: 32px;
+      border-radius: 8px 8px 4px 4px;
+      border: 1.5px solid;
+      font-size: 0.62rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .seat:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .seat:disabled {
+      cursor: not-allowed;
+    }
+
+    /* Tier-specific available colours */
+    .section-VIP .seat.available {
+      background: rgba(168, 85, 247, 0.15);
+      border-color: #a855f7;
+      color: #d8b4fe;
+    }
+
+    .section-GOLD .seat.available {
+      background: rgba(245, 166, 35, 0.15);
+      border-color: #f5a623;
+      color: #fde68a;
+    }
+
+    .section-SILVER .seat.available {
+      background: rgba(0, 188, 212, 0.15);
+      border-color: #00bcd4;
+      color: #a5f3fc;
+    }
+
+    .section-GENERAL .seat.available {
+      background: rgba(96, 125, 139, 0.15);
+      border-color: #607d8b;
+      color: #b0bec5;
+    }
+
+    /* Selected */
+    .seat.selected {
+      background: rgba(245, 166, 35, 0.35) !important;
+      border-color: #f5a623 !important;
+      color: #fff !important;
+      box-shadow: 0 0 10px rgba(245, 166, 35, 0.5);
+    }
+
+    /* Booked */
+    .seat.booked {
+      background: rgba(96, 125, 139, 0.08);
+      border-color: rgba(96, 125, 139, 0.25);
+      color: rgba(96, 125, 139, 0.4);
+    }
+
+    /* Tooltip on hover */
+    .seat[data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Booking sidebar */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+    }
+
+    .sidebar-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .selected-seats-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 40px;
+      margin-bottom: 16px;
+    }
+
+    .selected-seat-chip {
+      background: rgba(245, 166, 35, 0.2);
+      color: var(--gold);
+      border: 1px solid rgba(245, 166, 35, 0.4);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .selected-seat-chip button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 0.9rem;
+      opacity: 0.7;
+    }
+
+    .price-breakdown {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .price-row.total {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .price-row.total .amount {
+      font-family: var(--font-mono);
+      color: var(--gold);
+    }
+
+    /* Legend */
+    .seat-legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .seat-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .seat-legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 900px) {
+      .event-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .seat-panel {
+        position: static;
+      }
+
+      .event-meta-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .event-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner" style="width:40px;height:40px;border-width:4px;"></div>
+  </div>
+  <div id="toast-container"></div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Confirm Booking</h2>
+        <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+      <div style="display:flex;gap:12px;margin-top:24px">
+        <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" id="confirm-btn" onclick="confirmBooking()">Book Now 🎫</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="navbar" id="navbar"></header>
+
+  <div id="page-content">
+    <!-- Hero -->
+    <section class="event-hero" id="event-hero">
+      <div class="container">
+        <a href="/events.html"
+          style="font-size:0.85rem;color:var(--text-dim);display:inline-flex;align-items:center;gap:6px;margin-bottom:20px">←
+          Back to Events</a>
+        <div class="event-status-row" id="status-row">
+          <div class="skeleton" style="width:80px;height:22px;border-radius:20px"></div>
+          <div class="skeleton" style="width:100px;height:22px;border-radius:20px"></div>
+        </div>
+        <div class="event-title" id="event-title">
+          <div class="skeleton" style="width:60%;height:36px"></div>
+        </div>
+        <div class="event-meta-grid" id="event-meta"></div>
+      </div>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="container event-layout">
+      <!-- Left: Seat map -->
+      <div>
+        <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:4px">Select Seats</h2>
+        <p style="font-size:0.85rem;color:var(--text-dim);margin-bottom:20px">Click an available seat to select. Max 10
+          seats per booking.</p>
+
+        <div class="seat-stage" id="seat-stage">— STAGE —</div>
+
+        <div id="seat-map">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+            <div class="skeleton" style="width:38px;height:32px;border-radius:8px"></div>
+            <div class="skeleton" style="width:38px;height:32px;border-radius:8px"></div>
+            <div class="skeleton" style="width:38px;height:32px;border-radius:8px"></div>
+            <div class="skeleton" style="width:38px;height:32px;border-radius:8px"></div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="seat-legend">
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot" style="background:rgba(168,85,247,0.25);border:1.5px solid #a855f7"></div> VIP
+          </div>
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot" style="background:rgba(245,166,35,0.25);border:1.5px solid #f5a623"></div> Gold
+          </div>
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot" style="background:rgba(0,188,212,0.25);border:1.5px solid #00bcd4"></div>
+            Silver
+          </div>
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot" style="background:rgba(96,125,139,0.25);border:1.5px solid #607d8b"></div>
+            General
+          </div>
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot" style="background:rgba(245,166,35,0.35);border:1.5px solid #f5a623"></div>
+            Selected
+          </div>
+          <div class="seat-legend-item">
+            <div class="seat-legend-dot"
+              style="background:rgba(96,125,139,0.08);border:1.5px solid rgba(96,125,139,0.25)"></div> Booked
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Booking sidebar -->
+      <div class="seat-panel">
+        <div class="sidebar">
+          <div class="sidebar-title">🎫 Your Selection</div>
+          <p id="no-seats-hint" style="font-size:0.78rem;color:var(--muted);margin-bottom:12px">No seats selected yet
+          </p>
+          <div class="selected-seats-list" id="selected-chips"></div>
+          <div class="price-breakdown">
+            <div class="price-row"><span>Seats</span><span id="seat-count">0</span></div>
+            <div class="price-row"><span>Subtotal</span><span id="subtotal">₹0.00</span></div>
+            <div class="price-row"><span>Convenience fee</span><span>₹0.00</span></div>
+            <div class="price-row total"><span>Total</span><span class="amount" id="total-price">₹0.00</span></div>
+          </div>
+          <button class="btn btn-primary btn-full btn-lg mt-24" id="book-btn" onclick="openConfirmModal()" disabled
+            style="margin-top:20px">
+            Select seats to continue
+          </button>
+          <p id="auth-hint" style="font-size:0.75rem;color:var(--muted);text-align:center;margin-top:10px"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const eventId = params.get('id');
+    let eventData = null;
+    let allSeats = [];
+    const selected = new Map(); // seatId → seat object
+    const MAX_SEATS = 10;
+
+    // Section → CSS class and display label
+    const SECTION_META = {
+      VIP: { cls: 'VIP', label: 'VIP', tip: (s) => `${s.seatNumber} · ₹${Number(s.price).toLocaleString('en-IN')}` },
+      GOLD: { cls: 'GOLD', label: 'Gold', tip: (s) => `${s.seatNumber} · ₹${Number(s.price).toLocaleString('en-IN')}` },
+      SILVER: { cls: 'SILVER', label: 'Silver', tip: (s) => `${s.seatNumber} · ₹${Number(s.price).toLocaleString('en-IN')}` },
+      GENERAL: { cls: 'GENERAL', label: 'General', tip: (s) => `${s.seatNumber} · ₹${Number(s.price).toLocaleString('en-IN')}` },
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      buildNav('events');
+      if (!eventId) { location.href = '/events.html'; return; }
+      document.getElementById('auth-hint').textContent =
+        Auth.isLoggedIn() ? '' : '⚠️ You must be logged in to book.';
+      await loadEvent();
+    });
+
+    async function loadEvent() {
+      Loading.show();
+      try {
+        [eventData, allSeats] = await Promise.all([API.getEvent(eventId), API.getSeats(eventId)]);
+        renderEventInfo();
+        renderSeatMap();
+      } catch (err) {
+        Toast.error(err.message);
+      } finally {
+        Loading.hide();
+      }
+    }
+
+    function renderEventInfo() {
+      const ev = eventData;
+      document.title = `${ev.title} — TicketBook`;
+
+      const statusColor = { UPCOMING: 'badge-accent', ONGOING: 'badge-success', CANCELLED: 'badge-danger', COMPLETED: 'badge-muted' };
+      document.getElementById('status-row').innerHTML =
+        `<span class="badge ${statusColor[ev.status] || 'badge-muted'}">${ev.status}</span>
+         <span class="badge badge-gold">from ${fmt.currency(ev.basePrice)}</span>`;
+
+      document.getElementById('event-title').textContent = ev.title;
+      document.getElementById('event-meta').innerHTML = `
+        <div class="meta-item"><div class="meta-item-label">📅 Date &amp; Time</div><div class="meta-item-val">${fmt.date(ev.eventDate)}</div></div>
+        <div class="meta-item"><div class="meta-item-label">📍 Venue</div><div class="meta-item-val">${escHtml(ev.venueName || '—')}</div></div>
+        <div class="meta-item"><div class="meta-item-label">🏙️ City</div><div class="meta-item-val">${escHtml(ev.venueCity || '—')}</div></div>
+        <div class="meta-item"><div class="meta-item-label">🪑 Available</div><div class="meta-item-val">${ev.availableSeats ?? allSeats.filter(s => s.status === 'AVAILABLE').length} seats</div></div>`;
+    }
+
+    /* ── Theatre-style seat map ─────────────────────────────── */
+    function renderSeatMap() {
+      const map = document.getElementById('seat-map');
+      if (!allSeats.length) {
+        map.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🪑</div><h3>No seats configured yet</h3></div>`;
+        return;
+      }
+
+      // Group by section, preserve VIP→GOLD→SILVER→GENERAL order
+      const ORDER = ['VIP', 'GOLD', 'SILVER', 'GENERAL'];
+      const sections = {};
+      allSeats.forEach(s => {
+        const sec = (s.section || 'GENERAL').toUpperCase();
+        if (!sections[sec]) sections[sec] = [];
+        sections[sec].push(s);
+      });
+
+      // Sort sections by ORDER, then unknown sections after
+      const sectionKeys = [
+        ...ORDER.filter(k => sections[k]),
+        ...Object.keys(sections).filter(k => !ORDER.includes(k)),
+      ];
+
+      map.innerHTML = sectionKeys.map(sec => {
+        const meta = SECTION_META[sec] || { cls: sec, label: sec, tip: (s) => s.seatNumber };
+        const seats = sections[sec];
+
+        // Group into rows of up to 10 per row for display
+        const ROW_SIZE = 10;
+        const seatsPerRow = {};
+        seats.forEach(s => {
+          const row = s.seatNumber?.match(/^[A-Za-z]+/)?.[0] || 'A';
+          if (!seatsPerRow[row]) seatsPerRow[row] = [];
+          seatsPerRow[row].push(s);
+        });
+
+        const rowsHtml = Object.entries(seatsPerRow).map(([rowId, rowSeats]) => {
+          // Sort seats within row numerically
+          rowSeats.sort((a, b) => {
+            const na = parseInt(a.seatNumber?.replace(/\D/g, '') || '0');
+            const nb = parseInt(b.seatNumber?.replace(/\D/g, '') || '0');
+            return na - nb;
+          });
+          const seatsHtml = rowSeats.map(s => {
+            const isBooked = s.status !== 'AVAILABLE';
+            const numPart = s.seatNumber?.replace(/^[A-Za-z]+/, '') || s.seatNumber;
+            const tipText = meta.tip(s) + (isBooked ? ' · Booked' : '');
+            return `<button
+              class="seat ${isBooked ? 'booked' : 'available'}"
+              id="seat-${s.id}"
+              data-id="${s.id}"
+              data-price="${s.price}"
+              data-num="${escHtml(s.seatNumber)}"
+              data-tip="${escHtml(tipText)}"
+              aria-label="Seat ${escHtml(s.seatNumber)}, ₹${s.price}, ${s.status}"
+              ${isBooked ? 'disabled aria-disabled="true"' : ''}
+              onclick="toggleSeat(${s.id}, ${s.price}, '${escHtml(s.seatNumber)}')">${escHtml(numPart)}</button>`;
+          }).join('');
+          return `<div class="seat-row"><span class="seat-row-id">${rowId}</span>${seatsHtml}</div>`;
+        }).join('');
+
+        return `<div class="seat-section section-${meta.cls}">
+          <div class="seat-section-label">${escHtml(meta.label)}</div>
+          <div class="seat-rows">${rowsHtml}</div>
+        </div>`;
+      }).join('');
+    }
+
+    /* ── Seat toggle ─────────────────────────────────────────── */
+    function toggleSeat(id, price, num) {
+      if (!Auth.isLoggedIn()) {
+        Toast.warning('Please log in to select seats.');
+        setTimeout(() => location.href = '/index.html', 1200);
+        return;
+      }
+      const el = document.getElementById(`seat-${id}`);
+      if (selected.has(id)) {
+        selected.delete(id);
+        el.classList.remove('selected'); el.classList.add('available');
+      } else {
+        if (selected.size >= MAX_SEATS) {
+          Toast.warning(`You can select at most ${MAX_SEATS} seats per booking.`);
+          return;
+        }
+        selected.set(id, { id, price, seatNumber: num });
+        el.classList.remove('available'); el.classList.add('selected');
+      }
+      updateSidebar();
+    }
+
+    function updateSidebar() {
+      const total = [...selected.values()].reduce((s, x) => s + Number(x.price), 0);
+      document.getElementById('seat-count').textContent = selected.size;
+      document.getElementById('subtotal').textContent = fmt.currency(total);
+      document.getElementById('total-price').textContent = fmt.currency(total);
+      document.getElementById('no-seats-hint').style.display = selected.size ? 'none' : '';
+
+      const chips = document.getElementById('selected-chips');
+      chips.innerHTML = [...selected.values()].map(s =>
+        `<div class="selected-seat-chip">
+          ${escHtml(s.seatNumber)}
+          <button onclick="toggleSeat(${s.id},${s.price},'${escHtml(s.seatNumber)}')" aria-label="Deselect seat ${escHtml(s.seatNumber)}">✕</button>
+         </div>`).join('');
+
+      const btn = document.getElementById('book-btn');
+      btn.disabled = selected.size === 0;
+      btn.textContent = selected.size > 0
+        ? `Book ${selected.size} Seat${selected.size > 1 ? 's' : ''} →`
+        : 'Select seats to continue';
+    }
+
+    function openConfirmModal() {
+      if (!Auth.isLoggedIn()) { Toast.warning('Please log in first.'); location.href = '/index.html'; return; }
+      const total = [...selected.values()].reduce((s, x) => s + Number(x.price), 0);
+      document.getElementById('modal-body').innerHTML = `
+        <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:16px">You're booking the following seats for <strong>${escHtml(eventData?.title)}</strong>:</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px">
+          ${[...selected.values()].map(s => `<span class="selected-seat-chip">${escHtml(s.seatNumber)}</span>`).join('')}
+        </div>
+        <div class="price-breakdown">
+          <div class="price-row"><span>${selected.size} seat${selected.size > 1 ? 's' : ''}</span><span>${fmt.currency(total)}</span></div>
+          <div class="price-row total"><span>Total payable</span><span class="amount">${fmt.currency(total)}</span></div>
+        </div>`;
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('confirm-modal').classList.remove('open'); }
+
+    async function confirmBooking() {
+      const btn = document.getElementById('confirm-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner" style="width:18px;height:18px;border-width:2px"></span> Processing…';
+      try {
+        const booking = await API.createBooking({ eventId: Number(eventId), seatIds: [...selected.keys()] });
+        closeModal();
+        Toast.success('Booking confirmed! Redirecting…');
+        setTimeout(() => location.href = `/booking.html?id=${booking.bookingId}`, 1200);
+      } catch (err) {
+        Toast.error(err.message);
+        btn.disabled = false; btn.textContent = 'Book Now 🎫';
+      }
+    }
+
+    function escHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  </script>
+</body>
+
+</html>

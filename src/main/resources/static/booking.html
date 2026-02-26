@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — Booking Confirmed</title>
+  <meta name="description" content="Your booking is confirmed. Print or save your ticket." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+
+    .booking-card {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .success-icon {
+      font-size: 4rem;
+      text-align: center;
+      margin-bottom: 16px;
+      animation: bounceIn 0.6s ease;
+    }
+
+    @keyframes bounceIn {
+      0% {
+        transform: scale(0.4);
+        opacity: 0
+      }
+
+      70% {
+        transform: scale(1.1)
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    .booking-title {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .booking-ref {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .info-cell {
+      background: var(--surface-2);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .info-cell-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .info-cell-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .seats-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 16px 0;
+    }
+
+    .amount-big {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--gold);
+      text-align: center;
+      margin: 20px 0 4px;
+    }
+
+    .amount-label {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .action-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="toast-container"></div>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner" style="width:40px;height:40px;border-width:4px;"></div>
+  </div>
+  <div class="animated-bg" aria-hidden="true">
+    <div class="noise"></div>
+  </div>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="page-wrap">
+    <div class="booking-card card card-lg reveal" id="booking-card">
+      <div class="success-icon">🎉</div>
+      <div class="booking-title">Booking Confirmed!</div>
+      <div class="booking-ref" id="booking-ref">Loading...</div>
+
+      <div id="booking-body">
+        <div class="skeleton" style="height:160px;border-radius:12px"></div>
+      </div>
+
+      <!-- Ticket tear divider -->
+      <div class="ticket-tear" id="ticket-tear" style="display:none"></div>
+
+      <!-- Cancellation policy -->
+      <div class="policy-note" id="policy-note" style="display:none">
+        &#9989; Free cancellation available up to 24 hours before the event. Cancel from <a href="/dashboard.html"
+          style="color:inherit;text-decoration:underline">My Bookings</a>.
+      </div>
+
+      <div class="action-row mt-24">
+        <a href="/events.html" class="btn btn-secondary no-print" style="flex:1;text-align:center">← Browse Events</a>
+        <a href="/dashboard.html" class="btn btn-secondary no-print" style="flex:1;text-align:center">My Bookings</a>
+        <button class="btn btn-primary no-print" onclick="downloadTicket()" style="flex:1" id="dl-btn">&#11015;&#65039;
+          Download Ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAuth()) return;
+      buildNav('');
+      const id = new URLSearchParams(location.search).get('id');
+      if (!id) { location.href = '/dashboard.html'; return; }
+      Loading.show();
+      try {
+        const bk = await API.getBooking(id);
+        renderBooking(bk);
+      } catch (err) {
+        Toast.error(err.message);
+        Loading.hide();
+      }
+    });
+
+    function renderBooking(bk) {
+      Loading.hide();
+      document.title = `Booking #${bk.bookingId} — TicketBook`;
+      document.getElementById('booking-ref').textContent = `Booking Reference: #${bk.bookingId}`;
+
+      const statusColor = { CONFIRMED: 'badge-success', PENDING: 'badge-gold', CANCELLED: 'badge-danger', REFUNDED: 'badge-muted' };
+      document.getElementById('booking-body').innerHTML = `
+        <div class="info-grid">
+          <div class="info-cell" style="grid-column:1/-1">
+            <div class="info-cell-label">&#127900; Event</div>
+            <div class="info-cell-val">${escHtml(bk.eventTitle || bk.eventName || '—')}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">&#128197; Date</div>
+            <div class="info-cell-val">${bk.eventDate ? fmt.date(bk.eventDate) : '—'}</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-cell-label">&#127915; Status</div>
+            <div class="info-cell-val"><span class="badge ${statusColor[bk.status] || 'badge-muted'}">${bk.status}</span></div>
+          </div>
+        </div>
+        <div class="info-cell-label" style="margin:16px 0 8px">&#129681; Seats</div>
+        <div class="seats-pills">
+          ${(bk.seatNumbers || bk.seats || []).map(s => `<span class="selected-seat-chip">${escHtml(s?.seatNumber || s)}</span>`).join('') || '<span style="color:var(--muted);font-size:0.85rem">—</span>'}
+        </div>
+        <div class="amount-big">${fmt.currency(bk.totalAmount)}</div>
+        <div class="amount-label">Total amount charged</div>`;
+
+      if (bk.status === 'CONFIRMED') {
+        document.getElementById('ticket-tear').style.display = 'block';
+        document.getElementById('policy-note').style.display = 'block';
+        launchConfetti();
+      }
+    }
+
+    function launchConfetti() {
+      const COLORS = ['#7C6FFF', '#FF6B8A', '#FFB730', '#3edfa0', '#74c0fc', '#FF9E4A', '#fff'];
+      for (let i = 0; i < 80; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        const size = Math.random() * 10 + 6;
+        el.style.cssText = `
+          left:${Math.random() * 100}vw;
+          width:${size}px; height:${size}px;
+          background:${COLORS[Math.floor(Math.random() * COLORS.length)]};
+          border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+          animation-duration:${Math.random() * 1.5 + 1.5}s;
+          animation-delay:${Math.random() * 0.6}s;
+        `;
+        document.body.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+      }
+    }
+
+    function downloadTicket() {
+      const btn = document.getElementById('dl-btn');
+      const card = document.getElementById('booking-card');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#161B27' })
+        .then(canvas => {
+          const link = document.createElement('a');
+          const ref = document.getElementById('booking-ref').textContent.replace(/\s+/g, '-');
+          link.download = 'TicketBook-' + ref + '.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        })
+        .catch(() => Toast.error('Could not generate image. Try again.'))
+        .finally(() => { btn.disabled = false; btn.innerHTML = '&#11015;&#65039; Download Ticket'; });
+    }
+
+    function escHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  </script>
+</body>
+
+</html>

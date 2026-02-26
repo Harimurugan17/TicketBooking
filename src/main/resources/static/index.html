@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketBook — Login</title>
+  <meta name="description" content="Sign in or create an account to book event tickets." />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      /* Concert scene background */
+      background:
+        radial-gradient(ellipse 55% 40% at 20% 100%, rgba(124, 111, 255, 0.55) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 35% at 80% 100%, rgba(255, 107, 138, 0.45) 0%, transparent 60%),
+        radial-gradient(ellipse 35% 25% at 50% 95%, rgba(255, 184, 48, 0.3) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 50% at 50% 110%, rgba(30, 0, 60, 0.9) 0%, transparent 70%),
+        linear-gradient(180deg, #05070f 0%, #0a0514 50%, #12082a 100%);
+    }
+
+    /* Spotlight rays */
+    body::before,
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 0;
+      width: 3px;
+      background: linear-gradient(to top, rgba(124, 111, 255, 0.4), transparent 70%);
+      filter: blur(6px);
+      transform-origin: bottom center;
+      animation: spotlightSway 6s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      left: 22%;
+      height: 70vh;
+      box-shadow: 0 0 40px 20px rgba(124, 111, 255, 0.15);
+    }
+
+    body::after {
+      right: 22%;
+      height: 65vh;
+      background: linear-gradient(to top, rgba(255, 107, 138, 0.35), transparent 70%);
+      box-shadow: 0 0 40px 20px rgba(255, 107, 138, 0.12);
+      animation-delay: -3s;
+    }
+
+    @keyframes spotlightSway {
+      from {
+        transform: rotate(-8deg);
+      }
+
+      to {
+        transform: rotate(8deg);
+      }
+    }
+
+    /* Floating bokeh particles */
+    .bokeh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bokeh span {
+      position: absolute;
+      bottom: -20px;
+      border-radius: 50%;
+      opacity: 0;
+      animation: riseUp linear infinite;
+      filter: blur(1px);
+    }
+
+    @keyframes riseUp {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 0;
+      }
+
+      10% {
+        opacity: 0.6;
+      }
+
+      90% {
+        opacity: 0.2;
+      }
+
+      100% {
+        transform: translateY(-100vh) scale(0.4);
+        opacity: 0;
+      }
+    }
+
+    /* Crowd silhouette at bottom */
+    .crowd {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 0;
+      height: 140px;
+      pointer-events: none;
+      background:
+        radial-gradient(3px 60px at 8% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(8px 80px at 12% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(5px 70px at 16% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(4px 55px at 20% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(9px 90px at 24% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(6px 65px at 28% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(4px 75px at 32% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(7px 85px at 36% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(5px 60px at 40% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(8px 78px at 44% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(4px 70px at 48% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(6px 88px at 52% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(9px 65px at 56% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(5px 75px at 60% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(7px 82px at 64% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(4px 58px at 68% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(8px 90px at 72% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(6px 68px at 76% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(5px 77px at 80% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(9px 60px at 84% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(4px 80px at 88% 100%, #1a0d40 50%, transparent 50%),
+        radial-gradient(7px 70px at 92% 100%, #1a0d40 50%, transparent 50%);
+    }
+
+    .auth-wrap {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      z-index: 10;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .auth-card {
+      padding: 40px 36px;
+      border-radius: var(--radius-xl);
+      box-sizing: border-box;
+      overflow: hidden;
+      /* Rich glassmorphism */
+      background: rgba(10, 8, 22, 0.7) !important;
+      backdrop-filter: blur(32px) saturate(1.6) !important;
+      -webkit-backdrop-filter: blur(32px) saturate(1.6) !important;
+      border: 1px solid rgba(124, 111, 255, 0.25) !important;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 32px 80px rgba(0, 0, 0, 0.7),
+        0 0 60px rgba(124, 111, 255, 0.12) !important;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-logo {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .brand-sub {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .terms {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .terms a {
+      color: var(--accent);
+    }
+
+    .error-banner {
+      background: rgba(255, 77, 109, 0.1);
+      border: 1px solid rgba(255, 77, 109, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: var(--danger);
+      display: none;
+    }
+
+    .name-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .name-row .form-group {
+      min-width: 0;
+    }
+
+    .name-row .form-input {
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    @media (max-width: 500px) {
+      .auth-card {
+        padding: 28px 20px;
+      }
+
+      .name-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Password field with eye toggle ─── */
+    .pass-wrap {
+      position: relative;
+    }
+
+    .pass-wrap .form-input {
+      padding-right: 46px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .pass-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 1.1rem;
+      padding: 4px;
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .pass-toggle:hover {
+      color: var(--text);
+    }
+
+    /* ── Password strength meter ─── */
+    .strength-wrap {
+      margin-top: 8px;
+    }
+
+    .strength-bar {
+      height: 4px;
+      border-radius: 4px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .strength-fill {
+      height: 100%;
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .strength-fill.s1 {
+      width: 25%;
+      background: #ff4d6d;
+    }
+
+    .strength-fill.s2 {
+      width: 50%;
+      background: #ffb703;
+    }
+
+    .strength-fill.s3 {
+      width: 75%;
+      background: #74c0fc;
+    }
+
+    .strength-fill.s4 {
+      width: 100%;
+      background: #3edfa0;
+    }
+
+    .strength-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .strength-label.visible {
+      opacity: 1;
+    }
+
+    .strength-label.s1 {
+      color: #ff4d6d;
+    }
+
+    .strength-label.s2 {
+      color: #ffb703;
+    }
+
+    .strength-label.s3 {
+      color: #74c0fc;
+    }
+
+    .strength-label.s4 {
+      color: #3edfa0;
+    }
+
+    /* ── Inline field error ─── */
+    .field-error {
+      font-size: 0.75rem;
+      color: var(--danger);
+      margin-top: 4px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .field-error.show {
+      display: flex;
+    }
+
+    .form-input.invalid {
+      border-color: var(--danger) !important;
+    }
+
+    .form-input.valid {
+      border-color: rgba(62, 223, 160, 0.5) !important;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Concert scene layers -->
+  <div class="crowd" aria-hidden="true"></div>
+  <div class="bokeh" id="bokeh" aria-hidden="true"></div>
+  <div id="toast-container"></div>
+
+  <script>
+    // Spawn bokeh particles
+    const bokeh = document.getElementById('bokeh');
+    const COLORS = ['rgba(124,111,255,0.7)', 'rgba(255,107,138,0.6)', 'rgba(255,184,48,0.5)', 'rgba(62,223,160,0.5)', 'rgba(255,255,255,0.4)'];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      const size = Math.random() * 14 + 5;
+      s.style.cssText = `
+        width:${size}px; height:${size}px;
+        left:${Math.random() * 100}%;
+        background:${COLORS[Math.floor(Math.random() * COLORS.length)]};
+        animation-duration:${Math.random() * 8 + 6}s;
+        animation-delay:${Math.random() * 8}s;
+      `;
+      bokeh.appendChild(s);
+    }
+  </script>
+
+
+  <div class="auth-wrap">
+    <div class="auth-card card">
+      <!-- Brand -->
+      <div class="brand">
+        <div class="brand-logo">🎫 TicketBook</div>
+        <p class="brand-sub">Your gateway to unforgettable events</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="login-tab" role="tab" aria-selected="true"
+          onclick="switchTab('login')">Login</button>
+        <button class="tab" id="reg-tab" role="tab" aria-selected="false"
+          onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Error banner -->
+      <div class="error-banner mt-16" id="error-banner" role="alert"></div>
+
+      <!-- ── LOGIN FORM ────────────────────────────────── -->
+      <form class="form" id="login-form" onsubmit="doLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="l-email">Email</label>
+          <input class="form-input" type="email" id="l-email" placeholder="you@example.com" required
+            autocomplete="email" oninput="validateEmail('l-email','l-email-err')" />
+          <div class="field-error" id="l-email-err">⚠ Enter a valid email address</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="l-pass">Password</label>
+          <div class="pass-wrap">
+            <input class="form-input" type="password" id="l-pass" placeholder="••••••••" required
+              autocomplete="current-password"
+              oninput="validateRequired('l-pass','l-pass-err','Password cannot be empty')" />
+            <button type="button" class="pass-toggle" onclick="togglePass('l-pass',this)"
+              aria-label="Show password">👁</button>
+          </div>
+          <div class="field-error" id="l-pass-err">⚠ Password cannot be empty</div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" type="submit" id="login-btn">
+          Sign In
+        </button>
+        <p class="terms">By signing in you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+      </form>
+
+      <!-- ── REGISTER FORM ─────────────────────────────── -->
+      <form class="form" id="reg-form" style="display:none" onsubmit="doRegister(event)">
+        <div class="name-row">
+          <div class="form-group">
+            <label class="form-label" for="r-first">First Name</label>
+            <input class="form-input" type="text" id="r-first" placeholder="Hari" required autocomplete="given-name"
+              oninput="validateRequired('r-first','r-first-err','First name required')" />
+            <div class="field-error" id="r-first-err">⚠ First name required</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="r-last">Last Name</label>
+            <input class="form-input" type="text" id="r-last" placeholder="M" required autocomplete="family-name"
+              oninput="validateRequired('r-last','r-last-err','Last name required')" />
+            <div class="field-error" id="r-last-err">⚠ Last name required</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="r-email">Email</label>
+          <input class="form-input" type="email" id="r-email" placeholder="you@example.com" required
+            autocomplete="email" oninput="validateEmail('r-email','r-email-err')" />
+          <div class="field-error" id="r-email-err">⚠ Enter a valid email address</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="r-phone">Phone <span
+              style="color:var(--muted);font-weight:400;">(optional)</span></label>
+          <input class="form-input" type="tel" id="r-phone" placeholder="+91 9876543210" autocomplete="tel" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="r-pass">Password</label>
+          <div class="pass-wrap">
+            <input class="form-input" type="password" id="r-pass" placeholder="Min. 8 characters" required
+              autocomplete="new-password" minlength="8" oninput="checkStrength(this.value)" />
+            <button type="button" class="pass-toggle" onclick="togglePass('r-pass',this)"
+              aria-label="Show password">👁</button>
+          </div>
+          <div class="field-error" id="r-pass-err">⚠ Password must be at least 8 characters</div>
+          <!-- Strength meter -->
+          <div class="strength-wrap" id="strength-wrap" style="display:none">
+            <div class="strength-bar">
+              <div class="strength-fill" id="strength-fill"></div>
+            </div>
+            <span class="strength-label" id="strength-label"></span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" type="submit" id="reg-btn">
+          Create Account
+        </button>
+        <p class="terms">By registering you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+      </form>
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script>
+    // ── Redirect if already logged in ─────────────────────────
+    if (Auth.isLoggedIn()) location.href = '/events.html';
+
+    // ── Redirect-after-login ──────────────────────────────────
+    // Other pages can do: sessionStorage.setItem('authRedirect', location.href) before redirecting to login
+    const REDIRECT_AFTER = sessionStorage.getItem('authRedirect') || '/events.html';
+
+    // ── Tab switching ─────────────────────────────────────────
+    function switchTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('login-tab').classList.toggle('active', isLogin);
+      document.getElementById('reg-tab').classList.toggle('active', !isLogin);
+      document.getElementById('login-tab').setAttribute('aria-selected', isLogin);
+      document.getElementById('reg-tab').setAttribute('aria-selected', !isLogin);
+      document.getElementById('login-form').style.display = isLogin ? 'flex' : 'none';
+      document.getElementById('reg-form').style.display = isLogin ? 'none' : 'flex';
+      hideError();
+    }
+
+    // ── Error banner ──────────────────────────────────────────
+    function showError(msg) {
+      const b = document.getElementById('error-banner');
+      b.innerHTML = '⚠️ ' + msg; b.style.display = 'block';
+    }
+    function hideError() {
+      document.getElementById('error-banner').style.display = 'none';
+    }
+
+    // ── Loading state ─────────────────────────────────────────
+    function setLoading(btnId, loading) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      btn.innerHTML = loading
+        ? '<span class="spinner" style="width:18px;height:18px;border-width:2px;"></span> Please wait…'
+        : (btnId === 'login-btn' ? 'Sign In' : 'Create Account');
+    }
+
+    // ── 👁 Password show/hide toggle ──────────────────────────
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? '🔒' : '👁';
+      btn.title = show ? 'Hide password' : 'Show password';
+    }
+
+    // ── 🔒 Password strength meter ────────────────────────────
+    const STRENGTH_LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    function checkStrength(val) {
+      const wrap = document.getElementById('strength-wrap');
+      const fill = document.getElementById('strength-fill');
+      const label = document.getElementById('strength-label');
+      const errEl = document.getElementById('r-pass-err');
+
+      if (!val) { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'block';
+
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (val.length >= 12) score++;
+      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+      if (/\d/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const level = Math.min(4, Math.max(1, Math.ceil(score * 4 / 5)));
+
+      fill.className = `strength-fill s${level}`;
+      label.className = `strength-label visible s${level}`;
+      label.textContent = STRENGTH_LABELS[level];
+
+      // Inline error for password
+      if (val.length < 8) {
+        errEl.classList.add('show');
+        document.getElementById('r-pass').classList.add('invalid');
+      } else {
+        errEl.classList.remove('show');
+        document.getElementById('r-pass').classList.remove('invalid');
+        document.getElementById('r-pass').classList.add('valid');
+      }
+    }
+
+    // ── ✅ Real-time validators ───────────────────────────────
+    function validateEmail(inputId, errId) {
+      const input = document.getElementById(inputId);
+      const errEl = document.getElementById(errId);
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+      input.classList.toggle('valid', valid && input.value.trim().length > 0);
+      input.classList.toggle('invalid', !valid && input.value.trim().length > 0);
+      errEl.classList.toggle('show', !valid && input.value.trim().length > 0);
+    }
+
+    function validateRequired(inputId, errId, msg) {
+      const input = document.getElementById(inputId);
+      const errEl = document.getElementById(errId);
+      const ok = input.value.trim().length > 0;
+      input.classList.toggle('valid', ok);
+      input.classList.toggle('invalid', !ok);
+      if (errEl) errEl.classList.toggle('show', !ok);
+    }
+
+    // ── Login ─────────────────────────────────────────────────
+    async function doLogin(e) {
+      e.preventDefault(); hideError();
+      setLoading('login-btn', true);
+      try {
+        const res = await API.login({
+          email: document.getElementById('l-email').value.trim(),
+          password: document.getElementById('l-pass').value,
+        });
+        Auth.setToken(res.token);
+        Auth.setUser({ email: res.email, role: res.role, name: res.email.split('@')[0] });
+        Toast.success('Welcome back! Redirecting…');
+        sessionStorage.removeItem('authRedirect');
+        setTimeout(() => location.href = REDIRECT_AFTER, 900);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading('login-btn', false);
+      }
+    }
+
+    // ── Register ──────────────────────────────────────────────
+    async function doRegister(e) {
+      e.preventDefault(); hideError();
+      const pass = document.getElementById('r-pass').value;
+      if (pass.length < 8) { showError('Password must be at least 8 characters.'); return; }
+      setLoading('reg-btn', true);
+      try {
+        const res = await API.register({
+          email: document.getElementById('r-email').value.trim(),
+          password: pass,
+          fullName: `${document.getElementById('r-first').value.trim()} ${document.getElementById('r-last').value.trim()}`,
+          phone: document.getElementById('r-phone').value.trim() || null,
+        });
+        Auth.setToken(res.token);
+        Auth.setUser({ email: res.email, role: res.role, name: document.getElementById('r-first').value.trim() });
+        Toast.success('Account created! Welcome to TicketBook 🎉');
+        sessionStorage.removeItem('authRedirect');
+        setTimeout(() => location.href = REDIRECT_AFTER, 1000);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading('reg-btn', false);
+      }
+    }
+  </script>
+</body>
+
+</html>
